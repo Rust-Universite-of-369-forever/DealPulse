@@ -1,0 +1,20 @@
+{
+  "code": "dealpulse",
+  "name": "DealPulse — Пульс сделки",
+  "version": "1.0.0",
+  "description": "Виджет здоровья сделки: пульс, heatmap активности, прогноз закрытия, инсайты, похожие сделки из той же воронки.",
+  "placement": [
+    {
+      "placement": "CRM_DEAL_DETAIL_TAB",
+      "options": {
+        "label": "DealPulse"
+      }
+    }
+  ],
+  "permissions": [
+    "crm",
+    "task",
+    "user"
+  ],
+  "entry": "index.html"
+}
