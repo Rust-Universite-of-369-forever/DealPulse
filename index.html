@@ -1,322 +1,267 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>DealPulse</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.49.1/dist/apexcharts.min.js"></script>
-<script src="https://api.bitrix24.com/api/v1/"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Inter',sans-serif;background:#0d1117;color:#e6edf3;min-height:100vh;padding:20px}
-.card{background:#161b22;border:1px solid #21262d;border-radius:12px;padding:20px}
-.metric-card{background:#1c2128;border:1px solid #30363d;border-radius:10px;padding:16px;transition:border-color .15s}
-.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
-.badge-red{background:rgba(248,81,73,.15);color:#f85149}
-.badge-yellow{background:rgba(210,153,34,.15);color:#d2a21f}
-.badge-green{background:rgba(46,160,67,.15);color:#3fb950}
-.badge-gray{background:rgba(139,148,158,.15);color:#8b949e}
-.insight-card{border-radius:8px;padding:14px 14px 14px 16px;border-left:3px solid;font-size:13px;line-height:1.5;cursor:pointer;transition:transform .15s,filter .15s}
-.insight-card:hover{transform:translateX(2px);filter:brightness(1.15)}
-.insight-red{background:rgba(248,81,73,.08);border-color:#f85149;color:#e6edf3}
-.insight-yellow{background:rgba(210,153,34,.08);border-color:#d2a21f;color:#e6edf3}
-.insight-green{background:rgba(63,185,80,.08);border-color:#3fb950;color:#e6edf3}
-.score-ring{position:relative;display:inline-flex;align-items:center;justify-content:center}
-.score-ring svg{transform:rotate(-90deg)}
-.score-ring .score-text{position:absolute;text-align:center}
-#heatmap-container .apexcharts-canvas,#forecast-chart .apexcharts-canvas{background:transparent!important}
-textarea{background:#1c2128;border:1px solid #30363d;color:#e6edf3;border-radius:8px;padding:12px;width:100%;resize:none;font-family:'Inter',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
-textarea:focus{border-color:#388bfd}
-textarea::placeholder{color:#484f58}
-textarea:disabled{opacity:.5;cursor:not-allowed}
-button{font-family:'Inter',sans-serif}
-button.save-btn{background:#238636;color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s}
-button.save-btn:hover{background:#2ea043}
-button.save-btn:disabled{background:#30363d;cursor:not-allowed}
-button.refresh-btn{background:#1c2128;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s,border-color .2s;display:inline-flex;align-items:center;gap:6px}
-button.refresh-btn:hover{background:#21262d;border-color:#388bfd}
-button.refresh-btn:disabled{opacity:.5;cursor:not-allowed}
-.save-feedback{font-size:12px;margin-left:12px;opacity:0;transition:opacity .3s}
-.save-feedback.ok{color:#3fb950}
-.save-feedback.err{color:#f85149}
-.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-@media(max-width:700px){.grid-4{grid-template-columns:repeat(2,1fr)}.grid-2{grid-template-columns:1fr}}
-
-/* Loader */
-.dp-loader-overlay{position:fixed;inset:0;background:#0d1117;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9999;transition:opacity .3s}
-.dp-spinner{width:40px;height:40px;border:3px solid #21262d;border-top-color:#388bfd;border-radius:50%;animation:dp-spin 0.8s linear infinite}
-@keyframes dp-spin{to{transform:rotate(360deg)}}
-.dp-loader-text{font-size:13px;color:#8b949e}
-
-/* Skeletons */
-.skel{background:linear-gradient(90deg,#1c2128 25%,#21262d 50%,#1c2128 75%);background-size:200% 100%;animation:dp-shimmer 1.4s infinite;border-radius:6px}
-@keyframes dp-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
-
-/* Error banner */
-.dp-error-banner{display:none;background:rgba(248,81,73,.1);border:1px solid #f85149;color:#f85149;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;align-items:center;justify-content:space-between;gap:12px}
-.dp-error-banner.show{display:flex}
-.dp-error-banner button{background:transparent;border:1px solid #f85149;color:#f85149;border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer;font-weight:600}
-.dp-error-banner button:hover{background:rgba(248,81,73,.15)}
-
-/* Modal */
-.dp-modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:9998;padding:20px}
-.dp-modal-backdrop.show{display:flex}
-.dp-modal{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px;max-width:480px;width:100%;max-height:80vh;overflow-y:auto}
-.dp-modal h3{font-size:15px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.dp-modal .dp-close{background:transparent;border:none;color:#8b949e;font-size:18px;cursor:pointer;line-height:1}
-.dp-modal .dp-close:hover{color:#e6edf3}
-.dp-modal-body{font-size:13px;line-height:1.6;color:#c9d1d9}
-.dp-modal-body table{width:100%;border-collapse:collapse;margin-top:8px}
-.dp-modal-body td{padding:4px 0;border-bottom:1px solid #21262d;font-size:12px}
-.dp-modal-body td:first-child{color:#8b949e;width:40%}
-
-/* Clickable chart hint */
-.chart-hint{font-size:11px;color:#484f58;margin-top:6px;text-align:center}
-
-/* ── Accordion ─────────────────────────────── */
-.acc-header{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;padding-bottom:14px;border-bottom:1px solid #21262d;margin-bottom:0}
-.acc-header:not(.acc-open){border-bottom:none;margin-bottom:0;padding-bottom:0}
-.acc-header .acc-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
-.acc-header .acc-toggle{font-size:18px;color:#8b949e;transition:transform .25s;line-height:1}
-.acc-header.acc-open .acc-toggle{transform:rotate(180deg)}
-.acc-body{overflow:hidden;transition:max-height .3s ease,opacity .25s;max-height:0;opacity:0;pointer-events:none}
-.acc-body.acc-open{max-height:2000px;opacity:1;pointer-events:auto;padding-top:14px}
-
-/* ── Deal Info block ───────────────────────── */
-.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
-@media(max-width:600px){.info-grid{grid-template-columns:1fr}}
-.info-row{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid #21262d}
-.info-row:last-child{border-bottom:none}
-.info-label{font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.04em}
-.info-value{font-size:13px;color:#e6edf3;font-weight:500;word-break:break-word}
-.info-value a{color:#388bfd;text-decoration:none}
-.info-value a:hover{text-decoration:underline}
-
-/* ── Responsible card ──────────────────────── */
-.responsible-card{display:flex;align-items:center;gap:12px;background:#1c2128;border:1px solid #30363d;border-radius:10px;padding:12px 14px;cursor:pointer;transition:border-color .15s}
-.responsible-card:hover{border-color:#388bfd}
-.resp-avatar{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #30363d;flex-shrink:0}
-.resp-initials{width:40px;height:40px;border-radius:50%;background:#388bfd;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;flex-shrink:0}
-.resp-name{font-size:13px;font-weight:600;color:#e6edf3}
-.resp-role{font-size:11px;color:#8b949e;margin-top:1px}
-.resp-actions{margin-left:auto;display:flex;gap:8px}
-.resp-action-btn{background:transparent;border:1px solid #30363d;color:#8b949e;border-radius:6px;padding:5px 10px;font-size:11px;cursor:pointer;transition:border-color .15s,color .15s;font-family:'Inter',sans-serif}
-.resp-action-btn:hover{border-color:#388bfd;color:#388bfd}
-
-/* ── UF Fields ─────────────────────────────── */
-.uf-table{width:100%;border-collapse:collapse}
-.uf-table tr{border-bottom:1px solid #21262d}
-.uf-table tr:last-child{border-bottom:none}
-.uf-table td{padding:7px 4px;font-size:12px;vertical-align:top}
-.uf-table td:first-child{color:#8b949e;width:45%;padding-right:12px;word-break:break-word}
-.uf-table td:last-child{color:#e6edf3;word-break:break-word}
-.uf-table a{color:#388bfd;text-decoration:none}
-.uf-table a:hover{text-decoration:underline}
-.uf-empty{font-size:13px;color:#484f58;text-align:center;padding:16px 0}
-
-/* ── Similar Deals ─────────────────────────── */
-.similar-deal-card{background:#1c2128;border:1px solid #30363d;border-radius:10px;padding:12px 14px;cursor:pointer;transition:border-color .15s,transform .15s;position:relative}
-.similar-deal-card:hover{border-color:#388bfd;transform:translateY(-1px)}
-.similar-deal-card .sd-title{font-size:13px;font-weight:600;color:#e6edf3;margin-bottom:6px;padding-right:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.similar-deal-card .sd-meta{display:flex;flex-wrap:wrap;gap:6px;font-size:11px;color:#8b949e}
-.similar-deal-card .sd-meta span{background:#161b22;border:1px solid #21262d;border-radius:4px;padding:2px 7px}
-.similar-deal-card .sd-result{position:absolute;top:12px;right:12px}
-.sd-won{color:#3fb950;font-size:11px;font-weight:600}
-.sd-lost{color:#f85149;font-size:11px;font-weight:600}
-.sd-open{color:#8b949e;font-size:11px;font-weight:600}
-.similar-deals-grid{display:flex;flex-direction:column;gap:8px}
-.similar-loading{text-align:center;padding:24px;color:#8b949e;font-size:13px}
-
-/* ── Inline mini spinner ───────────────────── */
-.mini-spin{display:inline-block;width:14px;height:14px;border:2px solid #21262d;border-top-color:#388bfd;border-radius:50%;animation:dp-spin .6s linear infinite;vertical-align:middle;margin-right:6px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Рустем Абузаров — студент 4 курса · AI / Product</title>
+  <meta name="description" content="Персональная страница-визитка Рустема Абузарова: студент 4 курса колледжа (поступил в 2023), вектор развития — нейросети и продакт-менеджмент.">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- LOADER -->
-<div id="dp-loader" class="dp-loader-overlay">
-  <div class="dp-spinner"></div>
-  <div class="dp-loader-text" id="dp-loader-text">Подключение к Bitrix24…</div>
-</div>
+  <!-- ================= НАВИГАЦИЯ ================= -->
+  <header class="site-header">
+    <nav class="nav" aria-label="Основная навигация">
+      <a href="#hero" class="nav__logo">РУСТЕМ АБУЗАРОВ</a>
 
-<!-- ERROR BANNER -->
-<div id="dp-error-banner" class="dp-error-banner">
-  <span id="dp-error-text">Произошла ошибка.</span>
-  <button onclick="window.dp.retry()">Повторить</button>
-</div>
+      <ul class="nav__list">
+        <li><a href="#about"    class="nav__link">О себе</a></li>
+        <li><a href="#skills"   class="nav__link">Навыки</a></li>
+        <li><a href="#path"     class="nav__link">Обучение</a></li>
+        <li><a href="#projects" class="nav__link">Проекты</a></li>
+        <li><a href="#focus"    class="nav__link">Вектор</a></li>
+        <li><a href="#contacts" class="nav__link">Контакты</a></li>
+      </ul>
+    </nav>
+  </header>
 
-<!-- RATE LIMIT BANNER -->
-<div id="dp-ratelimit-banner" style="display:none;background:rgba(210,153,34,.1);border:1px solid #d2a21f;color:#d2a21f;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;align-items:center;justify-content:space-between;gap:12px">
-  <span>⚠️ Достигнут лимит API-запросов (50/50). Обновите страницу для сброса счётчика.</span>
-  <button onclick="window.dp.resetRateLimit()" style="background:transparent;border:1px solid #d2a21f;color:#d2a21f;border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer;font-weight:600;font-family:'Inter',sans-serif">Сбросить</button>
-</div>
+  <main>
 
-<!-- HEADER -->
-<div id="header-metrics" class="card" style="margin-bottom:16px">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px">
-    <div style="display:flex;align-items:center;gap:16px">
-      <div class="score-ring">
-        <svg width="72" height="72" viewBox="0 0 72 72">
-          <circle cx="36" cy="36" r="30" fill="none" stroke="#21262d" stroke-width="6"/>
-          <circle id="score-arc" cx="36" cy="36" r="30" fill="none" stroke="#3fb950" stroke-width="6"
-                  stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5" style="transition:stroke-dashoffset 1s ease,stroke 1s"/>
-        </svg>
-        <div class="score-text">
-          <div id="score-val" style="font-size:18px;font-weight:700;line-height:1">—</div>
-          <div style="font-size:10px;color:#8b949e">score</div>
+    <!-- ================= HERO ================= -->
+    <section id="hero" class="hero" aria-labelledby="hero-title">
+      <div class="hero__inner">
+        <p class="hero__eyebrow">Студент 4 курса колледжа · с 2023 года</p>
+        <h1 id="hero-title" class="hero__title">РУСТЕМ АБУЗАРОВ</h1>
+
+        <p class="hero__description">Разработка цифровых продуктов · Product Management · AI</p>
+        <div class="hero__actions">
+          <a href="#projects" class="btn btn--primary">МОИ ПРОЕКТЫ</a>
+          <a href="#about"    class="btn">О СЕБЕ</a>
+          <a href="#contacts" class="btn">СВЯЗАТЬСЯ</a>
         </div>
       </div>
-      <div>
-        <div style="font-size:11px;color:#8b949e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">Пульс сделки</div>
-        <div id="deal-name" style="font-size:17px;font-weight:600">Загрузка…</div>
-        <div id="deal-stage" style="font-size:12px;color:#8b949e;margin-top:2px"></div>
+    </section>
+
+    <!-- ================= О СЕБЕ ================= -->
+    <section id="about" class="section" aria-labelledby="about-title">
+      <div class="about">
+        <div class="about__text">
+          <p class="eyebrow">О себе</p>
+          <h2 id="about-title" class="section__title">КОРОТКО О ГЛАВНОМ</h2>
+
+          <p class="section__text">
+            Я студент четвёртого курса колледжа, поступил в 2023 году на направление, связанное
+            с разработкой программного обеспечения. Учусь на разработчика и двигаюсь в сторону
+            продакт-менеджмента и нейросетей: мне интересен не только сам код, но и то, какую
+            задачу он решает для человека. </p>
+          <p class="section__text">
+            Поэтому сейчас я примеряю на себя две роли:
+            продакт-менеджера, который ведёт продукт от идеи до релиза, и специалиста
+            по нейросетям, который умеет работать с современными LLM и промптами. В перспективе
+            хочу строить карьеру именно на стыке продукта и искусственного интеллекта.
+          </p>
+
+          <a href="#contacts" class="btn btn--outline">Связаться со мной</a>
+        </div>
+
+        <figure class="about__media">
+          <img src="img.jpg"
+               class="about__avatar" width="420" height="520">
+        </figure>
       </div>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <div id="health-badge" class="badge badge-gray">● —</div>
-      <!-- API Rate Limit Counter -->
-      <div title="Использовано API-запросов (лимит 50 за сессию)" style="display:flex;flex-direction:column;gap:3px;min-width:90px">
-        <div style="display:flex;align-items:center;justify-content:space-between">
-          <span style="font-size:10px;color:#484f58;text-transform:uppercase;letter-spacing:.04em">API</span>
-          <span id="dp-api-counter" style="font-size:10px;color:#8b949e;font-weight:600">0 / 50</span>
-        </div>
-        <div style="height:3px;background:#21262d;border-radius:2px;overflow:hidden">
-          <div id="dp-api-bar-fill" style="height:100%;width:0%;background:#388bfd;border-radius:2px;transition:width .3s,background .3s"></div>
-        </div>
+    </section>
+
+    <!-- ================= НАВЫКИ ================= -->
+    <section id="skills" class="section section--alt" aria-labelledby="skills-title">
+      <p class="eyebrow">Навыки</p>
+      <h2 id="skills-title" class="section__title">ЧЕМ Я ВЛАДЕЮ</h2>
+
+      <p class="skills-hint">Наведите на карточку или нажмите, чтобы узнать подробнее.</p>
+      <div class="skills skills--flip">
+        <details class="flip-card">
+          <summary class="flip-card__summary">
+            <span class="flip-card__inner">
+              <span class="flip-card__front"><span class="flip-card__category">Разработка</span><strong>HTML5</strong><span class="flip-card__hint">Подробнее ↻</span></span>
+              <span class="flip-card__back"><strong>HTML5</strong><span>Семантическая разметка, структура страниц, формы и основы доступности.</span><span class="flip-card__hint">↻ Назад</span></span>
+            </span>
+          </summary>
+        </details>
+        <details class="flip-card">
+          <summary class="flip-card__summary">
+            <span class="flip-card__inner">
+              <span class="flip-card__front"><span class="flip-card__category">Разработка</span><strong>CSS3</strong><span class="flip-card__hint">Подробнее ↻</span></span>
+              <span class="flip-card__back"><strong>CSS3</strong><span>Адаптивная вёрстка, Flexbox, Grid, медиа-запросы и CSS-анимации.</span><span class="flip-card__hint">↻ Назад</span></span>
+            </span>
+          </summary>
+        </details>
+        <details class="flip-card">
+          <summary class="flip-card__summary">
+            <span class="flip-card__inner">
+              <span class="flip-card__front"><span class="flip-card__category">Разработка</span><strong>JavaScript</strong><span class="flip-card__hint">Подробнее ↻</span></span>
+              <span class="flip-card__back"><strong>JavaScript</strong><span>Основы языка, работа с DOM и обработка событий.</span><span class="flip-card__hint">↻ Назад</span></span>
+            </span>
+          </summary>
+        </details>
+        <details class="flip-card">
+          <summary class="flip-card__summary">
+            <span class="flip-card__inner">
+              <span class="flip-card__front"><span class="flip-card__category">Инструменты</span><strong>Git / GitHub</strong><span class="flip-card__hint">Подробнее ↻</span></span>
+              <span class="flip-card__back"><strong>Git / GitHub</strong><span>Контроль версий, работа с репозиториями и публикация на GitHub Pages.</span><span class="flip-card__hint">↻ Назад</span></span>
+            </span>
+          </summary>
+        </details>
+        <details class="flip-card">
+          <summary class="flip-card__summary">
+            <span class="flip-card__inner">
+              <span class="flip-card__front"><span class="flip-card__category">Разработка</span><strong>C# / ASP.NET</strong><span class="flip-card__hint">Подробнее ↻</span></span>
+              <span class="flip-card__back"><strong>C# / ASP.NET</strong><span>Изучаю серверную разработку и создаю API в проекте CinemaBooking.</span><span class="flip-card__hint">↻ Назад</span></span>
+            </span>
+          </summary>
+        </details>
+        <details class="flip-card">
+          <summary class="flip-card__summary">
+            <span class="flip-card__inner">
+              <span class="flip-card__front"><span class="flip-card__category">Soft skills</span><strong>Работа в команде</strong><span class="flip-card__hint">Подробнее ↻</span></span>
+              <span class="flip-card__back"><strong>Работа в команде</strong><span>Постановка задач, внимание к деталям и быстрое обучение.</span><span class="flip-card__hint">↻ Назад</span></span>
+            </span>
+          </summary>
+        </details>
       </div>
-      <button id="refresh-btn" class="refresh-btn" onclick="window.dp.refresh()" title="Обновить данные">
-        <span id="refresh-icon">⟳</span> Обновить
-      </button>
-    </div>
-  </div>
-  <div class="grid-4">
-    <div class="metric-card">
-      <div style="font-size:11px;color:#8b949e;margin-bottom:6px">Сумма сделки</div>
-      <div id="m-amount" style="font-size:22px;font-weight:700;color:#e6edf3">—</div>
-    </div>
-    <div class="metric-card">
-      <div style="font-size:11px;color:#8b949e;margin-bottom:6px">Дней в работе</div>
-      <div id="m-days" style="font-size:22px;font-weight:700;color:#e6edf3">—</div>
-    </div>
-    <div class="metric-card">
-      <div style="font-size:11px;color:#8b949e;margin-bottom:6px">Активность 7 дн.</div>
-      <div id="m-activity" style="font-size:22px;font-weight:700;color:#e6edf3">—</div>
-    </div>
-    <div class="metric-card">
-      <div style="font-size:11px;color:#8b949e;margin-bottom:6px">Вероятность</div>
-      <div id="m-prob" style="font-size:22px;font-weight:700;color:#e6edf3">—</div>
-    </div>
-  </div>
-</div>
+    </section>
 
-<!-- DEAL INFO (accordion) -->
-<div class="card" style="margin-bottom:16px" id="deal-info-card">
-  <div class="acc-header acc-open" id="acc-info-header" onclick="window.dp.toggleAcc('info')">
-    <span class="acc-title">🏢 Информация о сделке</span>
-    <span class="acc-toggle">⌄</span>
-  </div>
-  <div class="acc-body acc-open" id="acc-info-body">
-    <!-- Responsible -->
-    <div id="responsible-wrap" style="margin-bottom:14px">
-      <div class="responsible-card" id="responsible-card" onclick="window.dp.openResponsibleModal()">
-        <div class="resp-initials" id="resp-avatar-wrap">?</div>
-        <div>
-          <div class="resp-name" id="resp-name">Загрузка…</div>
-          <div class="resp-role" id="resp-role"></div>
-        </div>
-        <div class="resp-actions">
-          <button class="resp-action-btn" onclick="event.stopPropagation();window.dp.msgResponsible()" title="Написать сообщение">✉ Написать</button>
-          <button class="resp-action-btn" onclick="event.stopPropagation();window.dp.openResponsibleProfile()" title="Открыть профиль">👤 Профиль</button>
-        </div>
+    <!-- ================= ОБУЧЕНИЕ (ТАЙМЛАЙН) ================= -->
+    <section id="path" class="section" aria-labelledby="path-title">
+      <p class="eyebrow">Обучение</p>
+      <h2 id="path-title" class="section__title">МОЙ МАРШРУТ</h2>
+
+      <ol class="timeline">
+        <li class="timeline__item">
+          <span class="timeline__year">2023</span>
+          <div class="timeline__body">
+            <h3 class="timeline__title">Поступление в колледж</h3>
+            <p class="timeline__text">Начало обучения на направлении, связанном с разработкой ПО.</p>
+          </div>
+        </li>
+        <li class="timeline__item">
+          <span class="timeline__year">2024–2025</span>
+          <div class="timeline__body">
+            <h3 class="timeline__title">Погружение в разработку</h3>
+            <p class="timeline__text">Изучаю полный цикл: от интерфейсов и вёрстки до серверной логики.</p>
+          </div>
+        </li>
+        <li class="timeline__item">
+          <span class="timeline__year">12.01.26 — 30.01.26</span>
+          <div class="timeline__body">
+            <h3 class="timeline__title">Практика в РИСИ</h3>
+            <p class="timeline__text">Создание интернет-магазина: проектирование структуры и вёрстка ключевых страниц.</p>
+          </div>
+        </li>
+        <li class="timeline__item">
+          <span class="timeline__year">04.05.26 — 22.05.26</span>
+          <div class="timeline__body">
+            <h3 class="timeline__title">Практика в Level Group</h3>
+            <p class="timeline__text">
+              Разработка блок-схем, знакомство с Битрикс24, создание приложения «Пульс сделки»
+              и приложения по заполнению шаблонов документов.
+            </p>
+          </div>
+        </li>
+        <li class="timeline__item timeline__item--now">
+          <span class="timeline__year">Сейчас</span>
+          <div class="timeline__body">
+            <h3 class="timeline__title">4 курс</h3>
+            <p class="timeline__text">Определяюсь с профессиональным вектором: продукт и нейросети.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ================= ПРОЕКТЫ ================= -->
+    <section id="projects" class="section" aria-labelledby="projects-title">
+      <p class="eyebrow">Портфолио</p>
+      <h2 id="projects-title" class="section__title">МОИ ПРОЕКТЫ</h2>
+      <div class="projects">
+        <article class="project-card">
+          <img src="images/vec.jpg" alt="Интерфейс Vector">
+          <div class="project-card__preview">VECTOR</div>
+          <div class="project-card__body">
+            <h3>Vector</h3>
+            <p>Приложение для саморазвития, заметок и отслеживания личного прогресса.</p>
+            <a class="project-card__link" href="https://github.com/Rust-Universite-of-369-forever/Vector" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+          </div>
+        </article>
+        <article class="project-card">
+          <img src="images/cinema.jpg" alt="Интерфейс CinemaBooking"> 
+          <div class="project-card__preview">CINEMA</div>
+          <div class="project-card__body">
+            <h3>CinemaBooking</h3>
+            <p>Система бронирования мест на киносеансы. ASP.NET Core, React и EF Core.</p>
+          </div>
+        </article>
+        <article class="project-card">
+          <img src="images/bit.jpg" alt="Интерфейс Пульс сделки">
+          <div class="project-card__preview">DEALPULSE</div>
+          <div class="project-card__body">
+            <h3>Пульс сделки</h3>
+            <p>Приложение для работы с процессами продаж в Битрикс24.</p>
+          </div>
+        </article>
       </div>
-    </div>
-    <!-- Info grid -->
-    <div class="info-grid" id="deal-info-grid">
-      <div class="info-row"><span class="info-label">Контакт</span><span class="info-value" id="di-contact">—</span></div>
-      <div class="info-row"><span class="info-label">Компания</span><span class="info-value" id="di-company">—</span></div>
-      <div class="info-row"><span class="info-label">Дата создания</span><span class="info-value" id="di-created">—</span></div>
-      <div class="info-row"><span class="info-label">Дата изменения</span><span class="info-value" id="di-modified">—</span></div>
-      <div class="info-row"><span class="info-label">Стадия</span><span class="info-value" id="di-stage">—</span></div>
-      <div class="info-row"><span class="info-label">Переход в стадию</span><span class="info-value" id="di-stage-date">—</span></div>
-      <div class="info-row"><span class="info-label">Сумма</span><span class="info-value" id="di-amount">—</span></div>
-      <div class="info-row"><span class="info-label">Дата закрытия</span><span class="info-value" id="di-closedate">—</span></div>
-    </div>
-  </div>
-</div>
+    </section>
 
-<!-- UF FIELDS (accordion) -->
-<div class="card" style="margin-bottom:16px" id="uf-fields-card">
-  <div class="acc-header" id="acc-uf-header" onclick="window.dp.toggleAcc('uf')">
-    <span class="acc-title">🔧 Пользовательские поля <span id="uf-count-badge" class="badge badge-gray" style="font-size:11px;padding:2px 8px">0</span></span>
-    <span class="acc-toggle">⌄</span>
-  </div>
-  <div class="acc-body" id="acc-uf-body">
-    <div id="uf-fields-list"><div class="uf-empty">Нет заполненных пользовательских полей</div></div>
-  </div>
-</div>
+    <!-- ================= ВЕКТОР ================= -->
+    <section id="focus" class="section section--alt" aria-labelledby="focus-title">
+      <p class="eyebrow">Вектор</p>
+      <h2 id="focus-title" class="section__title">КУДА Я ДВИГАЮСЬ</h2>
 
-<!-- HEATMAP + FORECAST -->
-<div class="grid-2" style="margin-bottom:16px">
-  <div class="card">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-      <div style="font-size:14px;font-weight:600">🗓 Активность</div>
-      <span class="badge badge-green" id="heatmap-total">0 действий</span>
-    </div>
-    <div style="font-size:12px;color:#8b949e;margin-bottom:14px">По типам за 30 дней</div>
-    <div id="heatmap-container"></div>
-    <div class="chart-hint">Нажмите на ячейку, чтобы посмотреть детали дня</div>
-  </div>
-  <div class="card">
-    <div style="font-size:14px;font-weight:600;margin-bottom:4px">📈 Прогноз закрытия</div>
-    <div style="font-size:12px;color:#8b949e;margin-bottom:14px">Динамика вероятности</div>
-    <div id="forecast-chart"></div>
-    <div class="chart-hint">Нажмите на точку графика для подробностей</div>
-  </div>
-</div>
+      <div class="cards">
+        <article class="card">
+          <h3 class="card__title">Продакт-менеджмент</h3>
+          <p class="card__text">
+            Интересно собирать продукт целиком: понимать пользователя, формулировать гипотезы
+            и связывать разработку с бизнес-целями.
+          </p>
+        </article>
 
-<!-- INSIGHTS -->
-<div class="card" style="margin-bottom:16px" id="insights-container">
-  <div style="font-size:14px;font-weight:600;margin-bottom:14px">💡 Инсайты и рекомендации</div>
-  <div id="insights-list" style="display:flex;flex-direction:column;gap:10px"></div>
-</div>
+        <article class="card">
+          <h3 class="card__title">Нейросети и AI</h3>
+          <p class="card__text">
+            Хочу разбираться в больших языковых моделях, промпт-инжиниринге и в том, как ИИ
+            встраивается в реальные продукты.
+          </p>
+        </article>
+      </div>
+    </section>
 
-<!-- SIMILAR DEALS (accordion) -->
-<div class="card" style="margin-bottom:16px" id="similar-deals-card">
-  <div class="acc-header acc-open" id="acc-similar-header" onclick="window.dp.toggleAcc('similar')">
-    <span class="acc-title">🔍 Похожие сделки</span>
-    <span class="acc-toggle">⌄</span>
-  </div>
-  <div class="acc-body acc-open" id="acc-similar-body">
-    <div id="similar-deals-list" class="similar-deals-grid">
-      <div class="similar-loading"><span class="mini-spin"></span>Поиск похожих сделок…</div>
-    </div>
-  </div>
-</div>
+  </main>
 
-<!-- NOTES -->
-<div class="card" id="notes-container">
-  <div style="font-size:14px;font-weight:600;margin-bottom:14px">📝 Личные заметки</div>
-  <textarea id="notes-text" rows="4" placeholder="Запишите наблюдения по сделке…" disabled></textarea>
-  <div style="display:flex;align-items:center;margin-top:10px">
-    <button id="save-btn" class="save-btn" onclick="window.dp.saveNotes()" disabled>Сохранить</button>
-    <span class="save-feedback" id="save-feedback">✓ Сохранено</span>
-  </div>
-</div>
+  <!-- ================= КОНТАКТЫ ================= -->
+  <footer id="contacts" class="footer" aria-labelledby="contacts-title">
+    <p class="eyebrow">Контакты</p>
+    <h2 id="contacts-title" class="footer__title">ДЛЯ СВЯЗИ</h2>
 
-<!-- MODAL -->
-<div class="dp-modal-backdrop" id="dp-modal-backdrop" onclick="if(event.target===this) window.dp.closeModal()">
-  <div class="dp-modal">
-    <h3>
-      <span id="dp-modal-title">Детали</span>
-      <button class="dp-close" onclick="window.dp.closeModal()">✕</button>
-    </h3>
-    <div class="dp-modal-body" id="dp-modal-body"></div>
-  </div>
-</div>
+    <ul class="contacts">
+      <li>
+        <a class="contacts__link" href="mailto:arf230207@gmail.com">
+          <span>Email</span> arf230207@gmail.com
+        </a>
+      </li>
+      <li>
+        <a class="contacts__link" href="https://github.com/Rust-Universite-of-369-forever" target="_blank" rel="noopener noreferrer">
+          <span>GitHub</span> Rust-Universite-of-369-forever
+        </a>
+      </li>
+      <li>
+        <a class="contacts__link" href="https://t.me/Nikhdh" target="_blank" rel="noopener noreferrer">
+          <span>Telegram</span> @Nikhdh
+        </a>
+      </li>
+    </ul>
 
-<script src="script.js"></script>
+    <p class="footer__copy">© 2026 Рустем Абузаров</p>
+  </footer>
+
+  <a href="#hero" class="to-top" aria-label="Наверх">↑</a>
+
 </body>
 </html>
